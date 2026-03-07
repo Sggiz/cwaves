@@ -25,14 +25,13 @@ void interfaceLoop(paTestData *data) {
     Component freqSlider = Slider<float>({
             .value = &data->freq,
             .min = 20.f,
-            .max = 20000.f,
+            .max = 2000.f,
             .increment = 1.f,
     }) | xflex;
 
     Component ampSliders = Container::Horizontal({});
+    Component phaseSliders = Container::Horizontal({});
     for (int k = 0; k < NB_HARMONICS; k++) {
-        char *label;
-        sprintf(label, "%d", k+1);
         Component ampSlider = Slider<float>({
                 .value = &(data->amp[k]),
                 .min = 0.f, .max = 1.f,
@@ -41,11 +40,22 @@ void interfaceLoop(paTestData *data) {
         });
         ampSliders->Add( Renderer([] {return separator();}) );
         ampSliders->Add( ampSlider | flex );
+
+        Component phaseSlider = Slider<float>({
+                .value = &(data->phase[k]),
+                .min = 0.f, .max = 2.f * PI,
+                .increment = 0.05f,
+                .direction = Direction::Up
+        });
+        phaseSliders->Add( Renderer([] {return separator();}) );
+        phaseSliders->Add( phaseSlider | flex );
     }
     Component sliders = Container::Vertical({
             freqSlider,
             Renderer([] {return separator();}),
-            ampSliders | flex
+            ampSliders | flex,
+            Renderer([] {return separator();}),
+            phaseSliders | flex
     }) | flex;
 
 
@@ -62,7 +72,8 @@ void interfaceLoop(paTestData *data) {
 
             float y = 0;
             for (int k = 0; k < NB_HARMONICS; k++) {
-                y += data->amp[k] * sin(10 *(dx / (double)graph_dimx) * (k+1));
+                y += 0.3f * data->amp[k] * sin(
+                    10 *(dx / (double)graph_dimx) * (k+1) + data->phase[k]);
             }
             ys[x] = int(dy + y * dy);
         }

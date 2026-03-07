@@ -23,8 +23,12 @@ static int paCallback(
         out[2*i] = 0;
         out[2*i+1] = 0;
         for (int k = 0; k < NB_HARMONICS; k++) {
-            out[2*i] += data->amp[k] * sin(data->freq * (k+1) * data->t);
-            out[2*i + 1] += data->amp[k] * sin(data->freq * (k+1) * data->t);
+            out[2*i] += data->amp[k] * sin(
+                2 * PI * data->freq * (k+1) * data->t + data->phase[k]
+            ); 
+            out[2*i + 1] += data->amp[k] * sin(
+                2 * PI * data->freq * (k+1) * data->t + data->phase[k]
+            );
         }
         data->t += 1 / SAMPLE_RATE;
     }
