@@ -6,8 +6,7 @@
 #include <functional>
 #include <cmath>
 
-#include "FTXUI/include/ftxui/component/loop.hpp"
-
+#include "ftxui/component/loop.hpp"
 #include "ftxui/component/component.hpp"
 #include "ftxui/component/component_base.hpp"
 #include "ftxui/component/component_options.hpp"
@@ -15,63 +14,15 @@
 #include "ftxui/dom/elements.hpp"
 #include "ftxui/screen/terminal.hpp"
 
-#include "portaudio/include/portaudio.h"
+#include "Audio/audio.h"
+
 
 using namespace ftxui;
 
-#define SAMPLE_RATE 44100.0
-
-typedef struct {
-    float freq_ind;
-    float amp_ind;
-} paTestData;
-
 static paTestData data = { 0.5f, 0.5f };
 
-static int patestCallback(
-        const void *inputBuffer, void *outputBuffer,
-        unsigned long framesPerBuffer,
-        const PaStreamCallbackTimeInfo *timeInfo,
-        PaStreamCallbackFlags statusFlags,
-        void *userData
-) {
-    paTestData *data = (paTestData*)userData;
-    float *out = (float*)outputBuffer;
-    unsigned int i;
-    (void) inputBuffer;
-
-    for (i=0; i<framesPerBuffer; i++) {
-        out[i] = data->amp_ind * sin(data->freq_ind * i);
-    }
-    return 0;
-}
-
-void check(PaError err) {
-    if (err != paNoError) {
-        printf("Portaudio error: %s\n", Pa_GetErrorText(err));
-        exit(EXIT_FAILURE);
-    }
-}
-PaError err;
-
-
-
-
 int main() {
-    // PortAdio Initialization
-    err = Pa_Initialize(); check(err);
-
-    PaStream *stream;
-
-    err = Pa_OpenDefaultStream(
-        &stream, 0, 2, paFloat32,
-        SAMPLE_RATE, 256,
-        patestCallback, &data
-    ); check(err);
-
-    err = Pa_StartStream(stream); check(err);
-
-
+    paStartup(&data);
 
     int shift = 0;
     int space_bottom = 50;
@@ -162,11 +113,7 @@ int main() {
         std::this_thread::sleep_for(std::chrono::milliseconds(1000 / 60));
     }
 
-
-    // PortAudio close and terminate
-    err = Pa_StopStream(stream); check(err);
-    err = Pa_CloseStream(stream); check(err);
-    err = Pa_Terminate(); check(err);
+    paCleanup();
 
     return 0;
 }
