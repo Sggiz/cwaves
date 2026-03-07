@@ -1,9 +1,12 @@
 
+#include <stdlib.h>
+#include <stdio.h>
+#include <thread>
 #include <vector>
 #include <functional>
 #include <cmath>
 
-#include "ftxui/component/loop.hpp"
+#include "FTXUI/include/ftxui/component/loop.hpp"
 
 #include "ftxui/component/component.hpp"
 #include "ftxui/component/component_base.hpp"
@@ -12,21 +15,70 @@
 #include "ftxui/dom/elements.hpp"
 #include "ftxui/screen/terminal.hpp"
 
-#include "interface.h"
-#include "wave.h"
+#include "portaudio/include/portaudio.h"
 
 using namespace ftxui;
 
+#define SAMPLE_RATE 44100.0
+
+typedef struct {
+    float freq_ind;
+    float amp_ind;
+} paTestData;
+
+static paTestData data = { 0.5f, 0.5f };
+
+static int patestCallback(
+        const void *inputBuffer, void *outputBuffer,
+        unsigned long framesPerBuffer,
+        const PaStreamCallbackTimeInfo *timeInfo,
+        PaStreamCallbackFlags statusFlags,
+        void *userData
+) {
+    paTestData *data = (paTestData*)userData;
+    float *out = (float*)outputBuffer;
+    unsigned int i;
+    (void) inputBuffer;
+
+    for (i=0; i<framesPerBuffer; i++) {
+        out[i] = data->amp_ind * sin(data->freq_ind * i);
+    }
+    return 0;
+}
+
+void check(PaError err) {
+    if (err != paNoError) {
+        printf("Portaudio error: %s\n", Pa_GetErrorText(err));
+        exit(EXIT_FAILURE);
+    }
+}
+PaError err;
+
+
+
 
 int main() {
+    // PortAdio Initialization
+    err = Pa_Initialize(); check(err);
+
+    PaStream *stream;
+
+    err = Pa_OpenDefaultStream(
+        &stream, 0, 2, paFloat32,
+        SAMPLE_RATE, 256,
+        patestCallback, &data
+    ); check(err);
+
+    err = Pa_StartStream(stream); check(err);
+
+
+
     int shift = 0;
     int space_bottom = 50;
 
-    float freq_ind = 0.5f;
-    float amp_ind = 10.f;
     Component sliders = Container::Vertical({
-        Slider("freq", &freq_ind, 0.f, 1.5f, 0.25f),
-        Slider("amp", &amp_ind, 0.f, 20.f, 1.f),
+        Slider("freq", &(data.freq_ind), 0.f, 1.5f, 0.25f),
+        Slider("amp", &(data.amp_ind), 0.f, 1.f, 0.05f),
     }) | flex;
 
     ScreenInteractive screen = ScreenInteractive::Fullscreen();
@@ -45,7 +97,7 @@ int main() {
         for (int x = 0; x < graph_dimx; x++) {
           float dx = float(x - shift);
           float dy = (float)(space_bottom) / 2;
-          ys[x] = int(dy + amp_ind * sin(dx * freq_ind));
+          ys[x] = int(dy + data.amp_ind * sin(dx * data.freq_ind) * dy);
         }
         for (int x = 1; x < graph_dimx - 1; x++) {
           c.DrawPointLine(x, ys[x], x + 1, ys[x + 1]);
@@ -110,8 +162,13 @@ int main() {
         std::this_thread::sleep_for(std::chrono::milliseconds(1000 / 60));
     }
 
+
+    // PortAudio close and terminate
+    err = Pa_StopStream(stream); check(err);
+    err = Pa_CloseStream(stream); check(err);
+    err = Pa_Terminate(); check(err);
+
     return 0;
 }
-
 
 

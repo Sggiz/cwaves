@@ -2,8 +2,9 @@ cmake_minimum_required(VERSION 3.23)
 
 project(rawr)
 
-add_subdirectory(Interface)
-add_subdirectory(Wave)
+
+find_package(ftxui REQUIRED)
+add_subdirectory(portaudio)
 
 add_executable(main main.cpp)
 
@@ -12,8 +13,7 @@ target_link_libraries(main
     PRIVATE ftxui::dom
     PRIVATE ftxui::component
 
-    PRIVATE Wave
-    PRIVATE Interface
+    PRIVATE portaudio
 )
 
 
