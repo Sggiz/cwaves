@@ -1,10 +1,11 @@
+#ifndef AUDIO_H
+#define AUDIO_H
 
-typedef struct {
-    float freq_ind;
-    float amp_ind;
-} paTestData;
+#include "../data.h"
 
 void paStartup(void *userData);
 
 void paCleanup();
 
+
+#endif

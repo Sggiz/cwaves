@@ -8,4 +8,9 @@ target_sources(Interface
         FILES interface.h
 )
 
+target_link_libraries(Interface
+    PRIVATE ftxui::screen
+    PRIVATE ftxui::dom
+    PRIVATE ftxui::component
+)
 

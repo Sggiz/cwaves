@@ -17,11 +17,16 @@ static int paCallback(
 ) {
     paTestData *data = (paTestData*)userData;
     float *out = (float*)outputBuffer;
-    unsigned int i;
     (void) inputBuffer;
 
-    for (i=0; i<framesPerBuffer; i++) {
-        out[i] = data->amp_ind * sin(data->freq_ind * i);
+    for (int i=0; i<framesPerBuffer; i++) {
+        out[2*i] = 0;
+        out[2*i+1] = 0;
+        for (int k = 0; k < NB_HARMONICS; k++) {
+            out[2*i] += data->amp[k] * sin(data->freq * (k+1) * data->t);
+            out[2*i + 1] += data->amp[k] * sin(data->freq * (k+1) * data->t);
+        }
+        data->t += 1 / SAMPLE_RATE;
     }
     return 0;
 }
