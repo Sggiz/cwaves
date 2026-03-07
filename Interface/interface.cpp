@@ -1,5 +1,6 @@
 
 #include <stdlib.h>
+#include <stdio.h>
 #include <cmath>
 #include <thread>
 
@@ -20,32 +21,48 @@ int shift = 0;
 int space_bottom = 50;
 
 void interfaceLoop(paTestData *data) {
-    // Components sliders = Slider("freq", &data->freq, 20.f, 20000.f, 1.f)
+    // Sliders
+    Component freqSlider = Slider<float>({
+            .value = &data->freq,
+            .min = 20.f,
+            .max = 20000.f,
+            .increment = 1.f,
+    }) | xflex;
 
-
+    Component ampSliders = Container::Horizontal({});
+    for (int k = 0; k < NB_HARMONICS; k++) {
+        char *label;
+        sprintf(label, "%d", k+1);
+        Component ampSlider = Slider<float>({
+                .value = &(data->amp[k]),
+                .min = 0.f, .max = 1.f,
+                .increment = 0.05f,
+                .direction = Direction::Up
+        });
+        ampSliders->Add( Renderer([] {return separator();}) );
+        ampSliders->Add( ampSlider | flex );
+    }
     Component sliders = Container::Vertical({
-        Slider("freq", &data->freq, 20.f, 20000.f, 1.f),
-        Slider("amp", data->amp, 0.f, 1.f, 0.05f),
+            freqSlider,
+            Renderer([] {return separator();}),
+            ampSliders | flex
     }) | flex;
+
 
     // Forge Tab
     Component forge_tab = Renderer(sliders, [&] {
-        // Forge menu
-
         // Graph
         int graph_dimx = 2 * screen.dimx();
-
-        auto c = Canvas(graph_dimx, space_bottom);
-        // c.DrawText(0, 0, "A graph");
+        Canvas c = {graph_dimx, space_bottom};
 
         std::vector<int> ys(graph_dimx);
         for (int x = 0; x < graph_dimx; x++) {
-            float dx = float(x - shift);
+            float dx = float(x + shift);
             float dy = (float)(space_bottom) / 2;
 
             float y = 0;
             for (int k = 0; k < NB_HARMONICS; k++) {
-                y += data->amp[k] * sin(dx * data->freq * (k+1));
+                y += data->amp[k] * sin(10 *(dx / (double)graph_dimx) * (k+1));
             }
             ys[x] = int(dy + y * dy);
         }
@@ -85,7 +102,7 @@ void interfaceLoop(paTestData *data) {
     );
 
     Component exit_button = Button(
-            "Exit", [&] { screen.Exit(); }, ButtonOption::Animated()
+            "Exit", [] { screen.Exit(); }, ButtonOption::Animated()
     );
 
     Component main_container = Container::Vertical({
