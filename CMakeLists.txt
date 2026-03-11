@@ -7,6 +7,7 @@ add_subdirectory(portaudio)
 
 add_subdirectory(Interface)
 add_subdirectory(Audio)
+add_subdirectory(Wave)
 
 add_executable(main main.cpp)
 

@@ -8,4 +8,8 @@ target_sources(Audio
         FILES audio.h
 )
 
+target_link_libraries(Audio
+    PRIVATE Wave
+)
+
 

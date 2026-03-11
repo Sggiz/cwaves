@@ -1,7 +1,7 @@
+#include "interface.h"
 
 #include <stdlib.h>
-#include <stdio.h>
-#include <cmath>
+// #include <stdio.h>
 #include <thread>
 
 #include "ftxui/component/loop.hpp"
@@ -12,7 +12,6 @@
 #include "ftxui/dom/elements.hpp"
 // #include "ftxui/screen/terminal.hpp"
 
-#include "../data.h"
 
 using namespace ftxui;
 
@@ -20,10 +19,16 @@ ScreenInteractive screen = ScreenInteractive::Fullscreen();
 int shift = 0;
 int space_bottom = 50;
 
-void interfaceLoop(paTestData *data) {
+void interfaceLoop(globalData *data) {
     // Sliders
+    Component masterSlider = Slider<float>({
+            .value = &data->master,
+            .min = 0.f,
+            .max = 1.f,
+            .increment = 0.05f,
+    }) | xflex;
     Component freqSlider = Slider<float>({
-            .value = &data->freq,
+            .value = &data->fs->freq,
             .min = 20.f,
             .max = 2000.f,
             .increment = 1.f,
@@ -33,7 +38,7 @@ void interfaceLoop(paTestData *data) {
     Component phaseSliders = Container::Horizontal({});
     for (int k = 0; k < NB_HARMONICS; k++) {
         Component ampSlider = Slider<float>({
-                .value = &(data->amp[k]),
+                .value = &(data->fs->amp[k]),
                 .min = 0.f, .max = 1.f,
                 .increment = 0.05f,
                 .direction = Direction::Up
@@ -42,7 +47,7 @@ void interfaceLoop(paTestData *data) {
         ampSliders->Add( ampSlider | flex );
 
         Component phaseSlider = Slider<float>({
-                .value = &(data->phase[k]),
+                .value = &(data->fs->phase[k]),
                 .min = 0.f, .max = 2.f * PI,
                 .increment = 0.05f,
                 .direction = Direction::Up
@@ -51,6 +56,8 @@ void interfaceLoop(paTestData *data) {
         phaseSliders->Add( phaseSlider | flex );
     }
     Component sliders = Container::Vertical({
+            masterSlider,
+            Renderer([] {return separator();}),
             freqSlider,
             Renderer([] {return separator();}),
             ampSliders | flex,
@@ -63,19 +70,22 @@ void interfaceLoop(paTestData *data) {
     Component forge_tab = Renderer(sliders, [&] {
         // Graph
         int graph_dimx = 2 * screen.dimx();
+        float dy = (float)(space_bottom) / 2;
+        float skew = 0.85f;
+        float periods = 1.f;
         Canvas c = {graph_dimx, space_bottom};
+
+        float top_lim = (int)(dy + skew * dy);
+        float bottom_lim = (int)(dy - skew * dy);
+        c.DrawPointLine(0, top_lim, graph_dimx, top_lim, Color::RedLight);
+        c.DrawPointLine(0, bottom_lim, graph_dimx, bottom_lim, Color::RedLight);
 
         std::vector<int> ys(graph_dimx);
         for (int x = 0; x < graph_dimx; x++) {
             float dx = float(x + shift);
-            float dy = (float)(space_bottom) / 2;
-
-            float y = 0;
-            for (int k = 0; k < NB_HARMONICS; k++) {
-                y += 0.3f * data->amp[k] * sin(
-                    10 *(dx / (double)graph_dimx) * (k+1) + data->phase[k]);
-            }
-            ys[x] = int(dy + y * dy);
+            float t = periods * dx / (float)graph_dimx / data->fs->freq;
+            float y = data->master * evaluateFS(data->fs, t);
+            ys[x] = int(dy + skew * y * dy);
         }
         for (int x = 1; x < graph_dimx - 1; x++) {
           c.DrawPointLine(x, ys[x], x + 1, ys[x + 1]);

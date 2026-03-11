@@ -2,7 +2,8 @@
 #define INTERFACE_H
 
 #include "../data.h"
+#include "../Wave/wave.h"
 
-void interfaceLoop(paTestData *data);
+void interfaceLoop(globalData *data);
 
 #endif

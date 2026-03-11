@@ -2,11 +2,13 @@
 
 #include <stdlib.h>
 #include <stdio.h>
-#include <cmath>
 
 #include "../portaudio/include/portaudio.h"
+// #include "../Wave/wave.h"
+
 
 #define SAMPLE_RATE 44100.0
+
 
 static int paCallback(
         const void *inputBuffer, void *outputBuffer,
@@ -15,25 +17,20 @@ static int paCallback(
         PaStreamCallbackFlags statusFlags,
         void *userData
 ) {
-    paTestData *data = (paTestData*)userData;
+    globalData *data = (globalData*)userData;
     float *out = (float*)outputBuffer;
     (void) inputBuffer;
 
     for (int i=0; i<framesPerBuffer; i++) {
-        out[2*i] = 0;
-        out[2*i+1] = 0;
-        for (int k = 0; k < NB_HARMONICS; k++) {
-            out[2*i] += data->amp[k] * sin(
-                2 * PI * data->freq * (k+1) * data->t + data->phase[k]
-            ); 
-            out[2*i + 1] += data->amp[k] * sin(
-                2 * PI * data->freq * (k+1) * data->t + data->phase[k]
-            );
-        }
+        float v = data->master * evaluateFS(data->fs, data->t);
+        out[2*i] = v;
+        out[2*i+1] = v;
+
         data->t += 1 / SAMPLE_RATE;
     }
     return 0;
 }
+
 
 static void check(PaError err) {
     if (err != paNoError) {
