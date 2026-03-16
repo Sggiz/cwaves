@@ -4,7 +4,7 @@
 #include <stdio.h>
 
 #include "../portaudio/include/portaudio.h"
-// #include "../Wave/wave.h"
+#include "../Wave/wave.h"
 
 
 #define SAMPLE_RATE 44100.0

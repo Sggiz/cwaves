@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.23)
 
-project(rawr)
+project(Cwaves)
 
 find_package(ftxui REQUIRED)
 add_subdirectory(portaudio)
